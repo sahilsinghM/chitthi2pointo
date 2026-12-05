@@ -52,7 +52,7 @@ export default async function UnsubscribePage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
-      <h1 className="text-2xl font-semibold text-slate-900">You're unsubscribed</h1>
+      <h1 className="text-2xl font-semibold text-slate-900">You&apos;re unsubscribed</h1>
       <p className="mt-2 text-sm text-slate-600">
         You will no longer receive emails from this publication.
       </p>

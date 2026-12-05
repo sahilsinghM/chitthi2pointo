@@ -4,7 +4,7 @@ import { requirePublication, requireUser } from "../../../../lib/auth";
 import { renderBodyToHtml, toPreviewText } from "../../../../lib/content";
 
 type Params = {
-  params: { campaignId: string };
+  params: Promise<{ campaignId: string }>;
 };
 
 const STATUS_MAP: Record<string, "DRAFT" | "SCHEDULED" | "SENT"> = {
@@ -18,10 +18,11 @@ export async function PATCH(request: Request, { params }: Params) {
     const user = await requireUser();
     const publication = await requirePublication(user.id);
     const body = await request.json();
+    const { campaignId } = await params;
 
     const campaign = await prisma.campaign.findFirst({
       where: {
-        id: params.campaignId,
+        id: campaignId,
         publicationId: publication.id
       }
     });
@@ -63,10 +64,11 @@ export async function DELETE(_request: Request, { params }: Params) {
   try {
     const user = await requireUser();
     const publication = await requirePublication(user.id);
+    const { campaignId } = await params;
 
     const campaign = await prisma.campaign.findFirst({
       where: {
-        id: params.campaignId,
+        id: campaignId,
         publicationId: publication.id
       }
     });

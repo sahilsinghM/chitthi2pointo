@@ -7,6 +7,7 @@ import { getCurrentUser } from "../../lib/auth";
 const navigation = [
   { name: "Overview", href: "/dashboard" },
   { name: "Posts", href: "/dashboard/posts" },
+  { name: "Sources", href: "/dashboard/sources" },
   { name: "Subscribers", href: "/dashboard/subscribers" },
   { name: "Settings", href: "/dashboard/settings" }
 ];

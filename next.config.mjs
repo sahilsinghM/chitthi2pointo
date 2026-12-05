@@ -2,10 +2,10 @@
 const nextConfig = {
   reactStrictMode: true,
   experimental: {
-    // Disable webpack build worker to avoid SIGBUS crashes in this environment.
+    // Local-only workaround for this dev machine's SIGBUS on native SWC.
     webpackBuildWorker: false,
     useLightningcss: false,
-    useWasmBinary: true,
+    useWasmBinary: !process.env.NEXT_USE_NATIVE_SWC,
     workerThreads: false
   }
 };

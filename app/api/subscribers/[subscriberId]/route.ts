@@ -3,7 +3,7 @@ import { prisma } from "../../../../lib/prisma";
 import { requirePublication, requireUser } from "../../../../lib/auth";
 
 type Params = {
-  params: { subscriberId: string };
+  params: Promise<{ subscriberId: string }>;
 };
 
 export async function PATCH(request: Request, { params }: Params) {
@@ -14,10 +14,11 @@ export async function PATCH(request: Request, { params }: Params) {
     const status = typeof body?.status === "string" ? body.status : undefined;
     const tag = typeof body?.tag === "string" ? body.tag.trim() : "";
     const name = typeof body?.name === "string" ? body.name.trim() : undefined;
+    const { subscriberId } = await params;
 
     const subscriber = await prisma.subscriber.findFirst({
       where: {
-        id: params.subscriberId,
+        id: subscriberId,
         publicationId: publication.id
       }
     });
@@ -68,10 +69,11 @@ export async function DELETE(_request: Request, { params }: Params) {
   try {
     const user = await requireUser();
     const publication = await requirePublication(user.id);
+    const { subscriberId } = await params;
 
     const subscriber = await prisma.subscriber.findFirst({
       where: {
-        id: params.subscriberId,
+        id: subscriberId,
         publicationId: publication.id
       }
     });
