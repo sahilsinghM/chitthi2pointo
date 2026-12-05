@@ -25,21 +25,23 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <Link className="text-lg font-semibold text-slate-900" href="/dashboard">
               Chitthi
             </Link>
             <PublicationSelector />
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-500">{user.email}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden truncate text-sm text-slate-500 sm:inline">
+              {user.email}
+            </span>
             <SignOutButton />
           </div>
         </div>
       </header>
-      <div className="mx-auto flex max-w-6xl gap-6 px-6 py-6">
-        <aside className="w-56 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
+        <aside className="w-full shrink-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:w-56">
           <nav className="space-y-2">
             {navigation.map((item) => (
               <Link
@@ -52,7 +54,7 @@ export default async function DashboardLayout({
             ))}
           </nav>
         </aside>
-        <main className="flex-1">{children}</main>
+        <main className="min-w-0 flex-1">{children}</main>
       </div>
     </div>
   );
