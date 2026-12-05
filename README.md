@@ -71,8 +71,8 @@ See `prisma/schema.prisma` for:
 - `NEXTAUTH_SECRET` (or custom auth secret)
 - `NEXT_PUBLIC_APP_URL`
 - `AWS_REGION` (or `SES_REGION`)
-- `SES_ACCESS_KEY_ID`
-- `SES_SECRET_ACCESS_KEY`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
 - `SES_CONFIGURATION_SET` (optional)
 - `EMAIL_FROM` (for magic link auth, optional)
 - `EMAIL_FROM_DEFAULT` (sender default for seed data)
@@ -94,33 +94,34 @@ See `prisma/schema.prisma` for:
 - Seeded credentials are created via `npx prisma db seed`.
 - Sign in with `SEED_USER_EMAIL` + `SEED_USER_PASSWORD` (defaults in seed file).
 
-## Deployment (Vercel + Supabase/Neon + SES sandbox)
+## Deployment (VPS + Postgres + SES sandbox)
 ### 1) Provision Postgres
-- Create a Postgres project in Supabase or Neon.
-- Copy the connection string and set it as `DATABASE_URL`.
-- Run Prisma migrations (e.g. `npx prisma migrate deploy`).
+- Run Postgres (the deployment uses a Docker container on `127.0.0.1:5433`).
+- Set `DATABASE_URL` and run `npx prisma migrate deploy`.
 - Seed a starter user + publication (`npx prisma db seed`).
 
 ### 2) Configure Amazon SES (sandbox)
-- Verify a sender identity (email or domain) in SES.
+- Verify a sender identity (email or domain) in SES. The sender is the publication's `fromEmail`.
 - Keep SES in sandbox for initial testing; only verified recipients can receive emails.
-- Create IAM credentials with SES send permissions.
+- Create IAM credentials with `ses:SendEmail` and set `AWS_REGION` + `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`.
+- Request production access before sending to unverified recipients.
 
-### 3) Deploy the Next.js app on Vercel
-- Create a new Vercel project from this repo.
+### 3) Deploy the Next.js app
+- Deploy to the VPS: rsync the repo to `/root/chitthi2pointo`, then build and restart
+  `chitthi.service` (see `CLAUDE.md` for the exact commands).
 - Set environment variables:
   - `DATABASE_URL`
   - `NEXTAUTH_SECRET`
-  - `NEXT_PUBLIC_APP_URL` (use the Vercel URL)
+  - `AUTH_TRUST_HOST=true` (required by Auth.js v5 outside Vercel)
+  - `NEXT_PUBLIC_APP_URL`
   - `AWS_REGION`
-  - `SES_ACCESS_KEY_ID`
-  - `SES_SECRET_ACCESS_KEY`
+  - `AWS_ACCESS_KEY_ID`
+  - `AWS_SECRET_ACCESS_KEY`
   - `EMAIL_FROM_DEFAULT`
   - `QUEUE_WORKER_INTERVAL_MS`
   - `QUEUE_BATCH_SIZE`
-- Deploy the app.
+- Build with `NEXT_USE_NATIVE_SWC=1` on a normal Linux server.
 
 ### 4) Run the worker process
-- Provision a lightweight Node runtime (Vercel Cron + external worker, Railway, Render, or a VPS).
-- Run `npm run worker` to process queued send jobs.
+- Run `npm run worker` as a second service (on the VPS: a `chitthi-worker.service` systemd unit).
 - Ensure the worker shares the same `DATABASE_URL` and SES credentials.
