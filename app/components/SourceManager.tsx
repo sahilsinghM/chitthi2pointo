@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 
 type Source = { id: string; name: string; url: string };
 
@@ -9,25 +9,48 @@ export default function SourceManager() {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [loading, setLoading] = useState(true);
+  // React 18 does not track async callbacks in useTransition, so isPending would
+  // never cover the request. Track it explicitly instead.
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/sources")
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
-      .then((data) => setSources(data.sources ?? []))
-      .catch(() => setError("Unable to load sources."));
+      .then((data) => {
+        if (active) {
+          setSources(data.sources ?? []);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError("Unable to load sources.");
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleAdd = (event: React.FormEvent) => {
+  const handleAdd = async (event: React.FormEvent) => {
     event.preventDefault();
-    startTransition(async () => {
-      setError("");
+    setError("");
+    setSubmitting(true);
+    try {
       const response = await fetch("/api/sources", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, url })
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         setError(data.error ?? "Unable to add source.");
         return;
@@ -35,13 +58,28 @@ export default function SourceManager() {
       setSources((current) => [data.source, ...current]);
       setName("");
       setUrl("");
-    });
+    } catch {
+      setError("Unable to add source.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
-    const response = await fetch(`/api/sources/${id}`, { method: "DELETE" });
-    if (response.ok) {
+    setError("");
+    setDeletingId(id);
+    try {
+      const response = await fetch(`/api/sources/${id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setError(data.error ?? "Unable to remove source.");
+        return;
+      }
       setSources((current) => current.filter((source) => source.id !== id));
+    } catch {
+      setError("Unable to remove source.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -49,10 +87,10 @@ export default function SourceManager() {
     <div className="space-y-6">
       <form
         onSubmit={handleAdd}
-        className="flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap"
       >
         <input
-          className="w-48 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-48"
           placeholder="Name (optional)"
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -60,36 +98,40 @@ export default function SourceManager() {
         <input
           required
           type="url"
-          className="min-w-64 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           placeholder="https://example.com/feed.xml"
           value={url}
           onChange={(event) => setUrl(event.target.value)}
         />
         <button
           type="submit"
-          disabled={isPending}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          disabled={submitting}
+          className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
-          Add source
+          {submitting ? "Adding…" : "Add source"}
         </button>
-        {error && <p className="w-full text-sm text-red-600">{error}</p>}
+        {error && <p className="w-full text-sm text-rose-600">{error}</p>}
       </form>
 
       <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {sources.length === 0 && (
-          <li className="p-4 text-sm text-slate-500">No sources yet.</li>
+        {loading && <li className="p-4 text-sm text-slate-500">Loading…</li>}
+        {!loading && sources.length === 0 && (
+          <li className="p-4 text-sm text-slate-500">
+            {error ? "Sources could not be loaded." : "No sources yet."}
+          </li>
         )}
         {sources.map((source) => (
-          <li key={source.id} className="flex items-center justify-between p-4 text-sm">
-            <div>
+          <li key={source.id} className="flex items-center justify-between gap-3 p-4 text-sm">
+            <div className="min-w-0">
               <p className="font-medium text-slate-900">{source.name}</p>
-              <p className="text-slate-500">{source.url}</p>
+              <p className="break-all text-slate-500">{source.url}</p>
             </div>
             <button
               onClick={() => handleDelete(source.id)}
-              className="text-slate-500 hover:text-red-600"
+              disabled={deletingId === source.id}
+              className="shrink-0 text-slate-500 hover:text-rose-600 disabled:opacity-60"
             >
-              Remove
+              {deletingId === source.id ? "Removing…" : "Remove"}
             </button>
           </li>
         ))}

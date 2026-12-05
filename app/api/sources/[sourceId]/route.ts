@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/prisma";
-import { requirePublication, requireUser } from "../../../../lib/auth";
+import { isAuthError, requirePublication, requireUser } from "../../../../lib/auth";
 
 export async function DELETE(
   _request: Request,
@@ -11,11 +11,18 @@ export async function DELETE(
     const publication = await requirePublication(user.id);
     const { sourceId } = await params;
 
-    await prisma.source.deleteMany({
+    const { count } = await prisma.source.deleteMany({
       where: { id: sourceId, publicationId: publication.id }
     });
+    if (count === 0) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (isAuthError(error)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    console.error("DELETE /api/sources failed", error);
+    return NextResponse.json({ error: "Unable to delete source" }, { status: 500 });
   }
 }

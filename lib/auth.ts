@@ -32,6 +32,13 @@ export async function getActivePublication(userId: string) {
   });
 }
 
+export function isAuthError(error: unknown) {
+  return (
+    error instanceof Error &&
+    (error.message === "Unauthorized" || error.message === "Publication not found")
+  );
+}
+
 export async function requirePublication(userId: string) {
   const publication = await getActivePublication(userId);
   if (!publication) {

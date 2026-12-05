@@ -35,6 +35,17 @@ test("subscribers page loads", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Subscribers" })).toBeVisible();
 });
 
+test("sources page loads", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await page.waitForURL("**/dashboard");
+  await page.getByRole("link", { name: "Sources" }).click();
+  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
+});
+
 test("unsubscribe page handles missing token", async ({ page }) => {
   await page.goto("/unsubscribe");
   await expect(page.getByText("Missing token")).toBeVisible();
