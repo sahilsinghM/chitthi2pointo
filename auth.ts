@@ -15,8 +15,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" }
       },
       async authorize(credentials) {
-        const email = credentials?.email?.toLowerCase();
-        const password = credentials?.password ?? "";
+        const email = String(credentials?.email ?? "").toLowerCase();
+        const password = String(credentials?.password ?? "");
 
         if (!email || !password) {
           return null;

@@ -84,6 +84,7 @@ model Publication {
   campaigns        Campaign[]
   tags             Tag[]
   segments         Segment[]
+  sources          Source[]
 }
 
 model Membership {
@@ -235,4 +236,16 @@ model SendEvent {
 
   @@index([campaignId, type])
   @@index([subscriberId])
+}
+
+model Source {
+  id             String   @id @default(cuid())
+  publicationId  String
+  name           String
+  url            String
+  createdAt      DateTime @default(now())
+
+  publication Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@unique([publicationId, url])
 }

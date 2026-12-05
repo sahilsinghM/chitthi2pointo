@@ -3,16 +3,17 @@ import { prisma } from "../../../../lib/prisma";
 import { requireUser } from "../../../../lib/auth";
 
 type Params = {
-  params: { publicationId: string };
+  params: Promise<{ publicationId: string }>;
 };
 
 export async function PATCH(request: Request, { params }: Params) {
   try {
     const user = await requireUser();
     const body = await request.json();
+    const { publicationId } = await params;
     const publication = await prisma.publication.findFirst({
       where: {
-        id: params.publicationId,
+        id: publicationId,
         memberships: {
           some: { userId: user.id }
         }

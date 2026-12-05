@@ -4,3 +4,6 @@ node_modules/
 .next/
 test-results/
 *.log
+tsconfig.tsbuildinfo
+.playwright-mcp/
+.qa*/
